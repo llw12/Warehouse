@@ -1,0 +1,653 @@
+openapi: 3.0.0
+info:
+  title: 仓库管理 API
+  version: 1.0.0
+  description: 根据 productRoutes.js 生成的 OpenAPI 文档，包含商品增删改查、分页查询、库存汇总统计、Excel 导出和 PDF
+    导出接口。
+servers:
+- url: http://localhost:3000
+  description: 本地开发环境
+tags:
+- name: 商品管理
+  description: 商品入库、出库、库存汇总和文件导出相关接口
+paths:
+  /api/products:
+    post:
+      tags:
+      - 商品管理
+      summary: 新增单条商品信息
+      description: 新增一条商品入库、出库记录。
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreateRequest'
+            examples:
+              createProduct:
+                summary: 新增商品示例
+                value:
+                  productNo: P001
+                  name: 键盘
+                  model: K-100
+                  price: 99
+                  inQuantity: 100
+                  inTime: '2026-05-28T10:00:00.000Z'
+                  outQuantity: 20
+                  outTime: '2026-05-28T12:00:00.000Z'
+      responses:
+        '201':
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+              examples:
+                success:
+                  summary: 新增成功
+                  value:
+                    code: 200
+                    message: 新增成功
+                    data:
+                      _id: 66583f0a1234567890abcdef
+                      productNo: P001
+                      name: 键盘
+                      model: K-100
+                      price: 99
+                      inQuantity: 100
+                      inTime: '2026-05-28T10:00:00.000Z'
+                      outQuantity: 20
+                      outTime: '2026-05-28T12:00:00.000Z'
+                      createdAt: '2026-05-28T10:00:00.000Z'
+                      updatedAt: '2026-05-28T10:00:00.000Z'
+                      __v: 0
+        '400':
+          description: 新增失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                error:
+                  summary: 新增失败
+                  value:
+                    code: 400
+                    message: 新增失败
+                    error: Product validation failed
+    get:
+      tags:
+      - 商品管理
+      summary: 分页查询所有商品信息
+      description: 分页查询商品信息，每页固定返回 10 条数据。
+      operationId: listProducts
+      parameters:
+      - name: page
+        in: query
+        required: false
+        description: 当前页码，不传时默认为第 1 页。
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          example: 1
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPageResponse'
+              examples:
+                success:
+                  summary: 查询成功
+                  value:
+                    code: 200
+                    message: 查询成功
+                    data:
+                      page: 1
+                      pageSize: 10
+                      total: 1
+                      totalPages: 1
+                      list:
+                      - _id: 66583f0a1234567890abcdef
+                        productNo: P001
+                        name: 键盘
+                        model: K-100
+                        price: 99
+                        inQuantity: 100
+                        inTime: '2026-05-28T10:00:00.000Z'
+                        outQuantity: 20
+                        outTime: '2026-05-28T12:00:00.000Z'
+                        createdAt: '2026-05-28T10:00:00.000Z'
+                        updatedAt: '2026-05-28T10:00:00.000Z'
+                        __v: 0
+        '500':
+          description: 查询失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                error:
+                  summary: 查询失败
+                  value:
+                    code: 500
+                    message: 查询失败
+                    error: Internal Server Error
+  /api/products/statistics/summary:
+    get:
+      tags:
+      - 商品管理
+      summary: 汇总统计每种商品库存
+      description: 获取当前数据库中每种商品对应的汇总信息，库存 = 入库数量总和 - 出库数量总和。
+      operationId: getProductSummary
+      responses:
+        '200':
+          description: 汇总统计成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductSummaryResponse'
+              examples:
+                success:
+                  summary: 汇总统计成功
+                  value:
+                    code: 200
+                    message: 汇总统计成功
+                    data:
+                    - productNo: P001
+                      name: 键盘
+                      model: K-100
+                      price: 99
+                      stock: 80
+        '500':
+          description: 汇总统计失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                error:
+                  summary: 汇总统计失败
+                  value:
+                    code: 500
+                    message: 汇总统计失败
+                    error: Internal Server Error
+  /api/products/export/summary/excel:
+    get:
+      tags:
+      - 商品管理
+      summary: 导出汇总统计 Excel
+      description: 将库存汇总统计数据写入 Excel 文件并导出给用户。
+      operationId: exportProductSummaryExcel
+      responses:
+        '200':
+          description: 导出成功，返回 Excel 文件。
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '500':
+          description: 导出 Excel 失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                error:
+                  summary: 导出 Excel 失败
+                  value:
+                    code: 500
+                    message: 导出 Excel 失败
+                    error: Internal Server Error
+  /api/products/export/summary/pdf:
+    get:
+      tags:
+      - 商品管理
+      summary: 导出汇总统计 PDF
+      description: 将库存汇总统计数据以表格形式写入 PDF 文件并导出给用户。
+      operationId: exportProductSummaryPdf
+      responses:
+        '200':
+          description: 导出成功，返回 PDF 文件。
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '500':
+          description: 导出 PDF 失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                error:
+                  summary: 导出 PDF 失败
+                  value:
+                    code: 500
+                    message: 导出 PDF 失败
+                    error: Internal Server Error
+  /api/products/{id}:
+    delete:
+      tags:
+      - 商品管理
+      summary: 删除单条商品信息
+      description: 根据 MongoDB 文档 ID 删除一条商品信息。
+      operationId: deleteProduct
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: 商品数据的 MongoDB _id。
+        schema:
+          type: string
+          example: 66583f0a1234567890abcdef
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+              examples:
+                success:
+                  summary: 删除成功
+                  value:
+                    code: 200
+                    message: 删除成功
+                    data:
+                      _id: 66583f0a1234567890abcdef
+                      productNo: P001
+                      name: 键盘
+                      model: K-100
+                      price: 99
+                      inQuantity: 100
+                      inTime: '2026-05-28T10:00:00.000Z'
+                      outQuantity: 20
+                      outTime: '2026-05-28T12:00:00.000Z'
+                      createdAt: '2026-05-28T10:00:00.000Z'
+                      updatedAt: '2026-05-28T10:00:00.000Z'
+                      __v: 0
+        '404':
+          description: 商品不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundResponse'
+              examples:
+                notFound:
+                  summary: 商品不存在
+                  value:
+                    code: 404
+                    message: 商品不存在
+        '500':
+          description: 删除失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                error:
+                  summary: 删除失败
+                  value:
+                    code: 500
+                    message: 删除失败
+                    error: Internal Server Error
+    put:
+      tags:
+      - 商品管理
+      summary: 修改单条商品信息
+      description: 根据 MongoDB 文档 ID 修改一条商品信息。
+      operationId: updateProduct
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: 商品数据的 MongoDB _id。
+        schema:
+          type: string
+          example: 66583f0a1234567890abcdef
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdateRequest'
+            examples:
+              updateProduct:
+                summary: 修改商品示例
+                value:
+                  price: 109
+                  outQuantity: 30
+                  outTime: '2026-05-28T13:00:00.000Z'
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+              examples:
+                success:
+                  summary: 修改成功
+                  value:
+                    code: 200
+                    message: 修改成功
+                    data:
+                      _id: 66583f0a1234567890abcdef
+                      productNo: P001
+                      name: 键盘
+                      model: K-100
+                      price: 109
+                      inQuantity: 100
+                      inTime: '2026-05-28T10:00:00.000Z'
+                      outQuantity: 30
+                      outTime: '2026-05-28T13:00:00.000Z'
+                      createdAt: '2026-05-28T10:00:00.000Z'
+                      updatedAt: '2026-05-28T13:00:00.000Z'
+                      __v: 0
+        '400':
+          description: 修改失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                error:
+                  summary: 修改失败
+                  value:
+                    code: 400
+                    message: 修改失败
+                    error: Product validation failed
+        '404':
+          description: 商品不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundResponse'
+              examples:
+                notFound:
+                  summary: 商品不存在
+                  value:
+                    code: 404
+                    message: 商品不存在
+components:
+  schemas:
+    Product:
+      type: object
+      description: 商品信息数据模型。
+      properties:
+        _id:
+          type: string
+          description: MongoDB 自动生成的文档 ID。
+          example: 66583f0a1234567890abcdef
+        productNo:
+          type: string
+          description: 商品编号。
+          example: P001
+        name:
+          type: string
+          description: 商品名称。
+          example: 键盘
+        model:
+          type: string
+          description: 商品型号。
+          example: K-100
+        price:
+          type: number
+          description: 商品单价。
+          minimum: 0
+          example: 99
+        inQuantity:
+          type: number
+          description: 入库数量。
+          minimum: 0
+          example: 100
+        inTime:
+          type: string
+          format: date-time
+          description: 入库时间。
+          example: '2026-05-28T10:00:00.000Z'
+        outQuantity:
+          type: number
+          description: 出库数量。
+          minimum: 0
+          example: 20
+        outTime:
+          type: string
+          format: date-time
+          nullable: true
+          description: 出库时间。
+          example: '2026-05-28T12:00:00.000Z'
+        createdAt:
+          type: string
+          format: date-time
+          description: 创建时间。
+          example: '2026-05-28T10:00:00.000Z'
+        updatedAt:
+          type: string
+          format: date-time
+          description: 更新时间。
+          example: '2026-05-28T10:00:00.000Z'
+        __v:
+          type: integer
+          description: Mongoose 版本字段。
+          example: 0
+    ProductCreateRequest:
+      type: object
+      description: 新增商品信息请求体。
+      required:
+      - productNo
+      - name
+      - model
+      - price
+      properties:
+        productNo:
+          type: string
+          description: 商品编号。
+          example: P001
+        name:
+          type: string
+          description: 商品名称。
+          example: 键盘
+        model:
+          type: string
+          description: 商品型号。
+          example: K-100
+        price:
+          type: number
+          description: 商品单价。
+          minimum: 0
+          example: 99
+        inQuantity:
+          type: number
+          description: 入库数量。
+          minimum: 0
+          default: 0
+          example: 100
+        inTime:
+          type: string
+          format: date-time
+          description: 入库时间。
+          example: '2026-05-28T10:00:00.000Z'
+        outQuantity:
+          type: number
+          description: 出库数量。
+          minimum: 0
+          default: 0
+          example: 20
+        outTime:
+          type: string
+          format: date-time
+          nullable: true
+          description: 出库时间。
+          example: '2026-05-28T12:00:00.000Z'
+    ProductUpdateRequest:
+      type: object
+      description: 修改商品信息请求体。可只传需要修改的字段。
+      properties:
+        productNo:
+          type: string
+          description: 商品编号。
+          example: P001
+        name:
+          type: string
+          description: 商品名称。
+          example: 键盘
+        model:
+          type: string
+          description: 商品型号。
+          example: K-100
+        price:
+          type: number
+          description: 商品单价。
+          minimum: 0
+          example: 109
+        inQuantity:
+          type: number
+          description: 入库数量。
+          minimum: 0
+          example: 100
+        inTime:
+          type: string
+          format: date-time
+          description: 入库时间。
+          example: '2026-05-28T10:00:00.000Z'
+        outQuantity:
+          type: number
+          description: 出库数量。
+          minimum: 0
+          example: 30
+        outTime:
+          type: string
+          format: date-time
+          nullable: true
+          description: 出库时间。
+          example: '2026-05-28T13:00:00.000Z'
+    ProductSummary:
+      type: object
+      description: 商品库存汇总信息。
+      properties:
+        productNo:
+          type: string
+          description: 商品编号。
+          example: P001
+        name:
+          type: string
+          description: 商品名称。
+          example: 键盘
+        model:
+          type: string
+          description: 商品型号。
+          example: K-100
+        price:
+          type: number
+          description: 商品单价。
+          example: 99
+        stock:
+          type: number
+          description: 当前库存，计算方式为入库数量总和 - 出库数量总和。
+          example: 80
+    ProductResponse:
+      type: object
+      description: 单条商品响应。
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: 操作成功
+        data:
+          $ref: '#/components/schemas/Product'
+    ProductPageResponse:
+      type: object
+      description: 商品分页查询响应。
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: 查询成功
+        data:
+          type: object
+          properties:
+            page:
+              type: integer
+              description: 当前页码。
+              example: 1
+            pageSize:
+              type: integer
+              description: 每页数据条数。
+              example: 10
+            total:
+              type: integer
+              description: 数据总条数。
+              example: 25
+            totalPages:
+              type: integer
+              description: 总页数。
+              example: 3
+            list:
+              type: array
+              description: 当前页商品列表。
+              items:
+                $ref: '#/components/schemas/Product'
+    ProductSummaryResponse:
+      type: object
+      description: 商品库存汇总响应。
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: 汇总统计成功
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+    ErrorResponse:
+      type: object
+      description: 错误响应。
+      properties:
+        code:
+          type: integer
+          example: 400
+        message:
+          type: string
+          example: 操作失败
+        error:
+          type: string
+          example: 错误信息
+    NotFoundResponse:
+      type: object
+      description: 资源不存在响应。
+      properties:
+        code:
+          type: integer
+          example: 404
+        message:
+          type: string
+          example: 商品不存在
+x-generated-from:
+  file: productRoutes.js
+  detectedRoutes:
+  - method: POST
+    route: /
+  - method: GET
+    route: /
+  - method: GET
+    route: /statistics/summary
+  - method: GET
+    route: /export/summary/excel
+  - method: GET
+    route: /export/summary/pdf
+  - method: DELETE
+    route: /:id
+  - method: PUT
+    route: /:id
